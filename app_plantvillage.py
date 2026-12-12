@@ -16,13 +16,20 @@ from PIL import Image
 from torchvision import transforms
 
 IMG = 128
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = (
+    os.path.join(BASE_DIR, "project_generated_files")
+    if os.path.exists(os.path.join(BASE_DIR, "project_generated_files", "class_names.json"))
+    else BASE_DIR
+)
+asset = lambda *parts: os.path.join(DATA_DIR, *parts)
 MODELS = ["CustomCNN", "VGG16", "ResNet50", "MobileNetV2", "YOLOv3-Darknet53", "YOLOv8-cls"]
-CLASSES = json.load(open("class_names.json"))
+CLASSES = json.load(open(asset("class_names.json")))
 C2I = {c: i for i, c in enumerate(CLASSES)}
 pretty = lambda s: s.replace("___", ": ").replace("_", " ")
 TF = transforms.Compose([transforms.Resize((IMG, IMG)), transforms.ToTensor(),
                          transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
-AVAILABLE = [m for m in MODELS if os.path.exists(f"models/{m}.pt")]
+AVAILABLE = [m for m in MODELS if os.path.exists(asset("models", f"{m}.pt"))]
 
 CONV = r"y_{i,j,k} = f\Big(\sum_{c}\sum_{u,v} W_{k,c,u,v}\, x_{c,i+u,j+v} + b_k\Big)"
 EQUATIONS = {
@@ -37,7 +44,7 @@ SOFTMAX = r"\text{Output: } z = Wh + b,\quad p_c = \frac{e^{z_c}}{\sum_j e^{z_j}
 
 @st.cache_resource
 def get_model(name):
-    path = f"models/{name}.pt"
+    path = asset("models", f"{name}.pt")
     if name == "YOLOv8-cls":
         from ultralytics import YOLO
         return YOLO(path)
@@ -86,14 +93,14 @@ with tab_w:
     name = st.selectbox("Model", AVAILABLE)
     st.subheader(f"{name}: equation")
     st.latex(EQUATIONS[name]); st.latex(SOFTMAX)
-    if os.path.exists("init_sources.csv"):
-        src = pd.read_csv("init_sources.csv").set_index("Model")["Starting weights"]
+    if os.path.exists(asset("init_sources.csv")):
+        src = pd.read_csv(asset("init_sources.csv")).set_index("Model")["Starting weights"]
         if name in src.index: st.write(f"**Starting weights:** {src[name]}")
 
     params = get_params(name)
     st.caption(f"Total parameters: {sum(a.size for a in params.values()):,} in {len(params)} weight tensors")
-    if os.path.exists("weights_summary.csv"):
-        ws = pd.read_csv("weights_summary.csv"); ws = ws[ws["Model"] == name].drop(columns="Model")
+    if os.path.exists(asset("weights_summary.csv")):
+        ws = pd.read_csv(asset("weights_summary.csv")); ws = ws[ws["Model"] == name].drop(columns="Model")
         st.subheader("All weights (starting vs trained)"); st.dataframe(ws, use_container_width=True, height=300)
     else:
         st.dataframe(pd.DataFrame([{"Tensor": n, "Shape": str(a.shape), "Count": a.size,
@@ -112,17 +119,18 @@ with tab_w:
 
 # ---------------------------------------------------------------- Training info
 with tab_train:
-    if os.path.exists("training_config.csv"):
-        st.subheader("Training settings"); st.table(pd.read_csv("training_config.csv").set_index("Setting"))
-    if os.path.exists("results_table.csv"):
+    if os.path.exists(asset("training_config.csv")):
+        st.subheader("Training settings"); st.table(pd.read_csv(asset("training_config.csv")).set_index("Setting"))
+    if os.path.exists(asset("results_table.csv")):
         st.subheader("Test results (unseen images)")
-        res = pd.read_csv("results_table.csv").set_index("Model"); st.table(res)
+        res = pd.read_csv(asset("results_table.csv")).set_index("Model"); st.table(res)
         st.bar_chart(res[["Accuracy", "Precision", "Recall", "F1"]])
-    if os.path.exists("history.json"):
-        hist = json.load(open("history.json")); st.subheader("Per-epoch history")
+    if os.path.exists(asset("history.json")):
+        hist = json.load(open(asset("history.json"))); st.subheader("Per-epoch history")
         hk = st.selectbox("Model history", list(hist.keys()), key="hist")
         st.dataframe(pd.DataFrame(hist[hk]).rename_axis("epoch"), use_container_width=True)
         st.line_chart(pd.DataFrame({k: v["val_acc"] for k, v in hist.items()}))
     for f, cap in [("confusion_best.png", "Confusion matrix of the best model"), ("first_layer_filters.png", "Custom CNN first-layer filters"),
                    ("dataset_samples.png", "Dataset samples")]:
-        if os.path.exists(f): st.image(f, caption=cap)
+        fp = asset(f)
+        if os.path.exists(fp): st.image(fp, caption=cap)
