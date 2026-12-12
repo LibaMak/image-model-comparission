@@ -1,0 +1,7 @@
+Model,Starting weights
+CustomCNN,random (PyTorch default init)
+VGG16,ImageNet pretrained + new random head
+ResNet50,ImageNet pretrained + new random head
+MobileNetV2,ImageNet pretrained + new random head
+YOLOv3-Darknet53,ImageNet pretrained + new random head
+YOLOv8-cls,yolov8n-cls pretrained (ImageNet)

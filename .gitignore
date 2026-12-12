@@ -1,0 +1,7 @@
+# Redundant archive (>300 MB; contents already in project_generated_files/)
+*.zip
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db

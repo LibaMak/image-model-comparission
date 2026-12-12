@@ -1,0 +1,13 @@
+Setting,Value
+Dataset,PlantVillage
+Classes,38
+Images used (train / val / test),10311 / 2210 / 2210
+Image size,128x128
+Epochs,5
+Batch size,64
+Optimizer,AdamW (YOLOv8: ultralytics auto)
+Learning rate,"CustomCNN 1e-3, others 1e-4"
+Loss,cross-entropy
+Augmentation,"random flip, rotation 15 deg (train only)"
+Pretrained weights,ImageNet for VGG16/ResNet50/MobileNetV2/Darknet-53/YOLOv8
+Random seed,42
