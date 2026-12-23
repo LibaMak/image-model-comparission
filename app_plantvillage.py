@@ -76,14 +76,14 @@ with tab_pred:
     if up is not None:
         img = Image.open(up).convert("RGB")
         c1, c2 = st.columns([1, 2])
-        c1.image(img, caption="Input image", use_container_width=True)
+        c1.image(img, caption="Input image", width="stretch")
         rows = []
         for n in AVAILABLE:
             p = probs_for(n, img); top = np.argsort(p)[::-1][:3]
             rows.append({"Model": n, "Prediction": pretty(CLASSES[top[0]]), "Confidence": round(float(p[top[0]]), 3),
                          "Top-3": ", ".join(f"{pretty(CLASSES[i])} ({p[i]:.2f})" for i in top)})
         df = pd.DataFrame(rows).set_index("Model")
-        c2.dataframe(df, use_container_width=True)
+        c2.dataframe(df, width="stretch")
         c2.bar_chart(df["Confidence"])
     else:
         st.info("Upload a leaf photo to see all models predict side by side.")
@@ -101,16 +101,16 @@ with tab_w:
     st.caption(f"Total parameters: {sum(a.size for a in params.values()):,} in {len(params)} weight tensors")
     if os.path.exists(asset("weights_summary.csv")):
         ws = pd.read_csv(asset("weights_summary.csv")); ws = ws[ws["Model"] == name].drop(columns="Model")
-        st.subheader("All weights (starting vs trained)"); st.dataframe(ws, use_container_width=True, height=300)
+        st.subheader("All weights (starting vs trained)"); st.dataframe(ws, width="stretch", height=300)
     else:
         st.dataframe(pd.DataFrame([{"Tensor": n, "Shape": str(a.shape), "Count": a.size,
                                     "Mean": round(float(a.mean()), 4), "Std": round(float(a.std()), 4)}
-                                   for n, a in params.items()]), use_container_width=True, height=300)
+                                   for n, a in params.items()]), width="stretch", height=300)
 
     tname = st.selectbox("Open a weight tensor to see its actual numbers", list(params.keys()))
     w = params[tname]; w2 = w.reshape(w.shape[0], -1) if w.ndim > 0 else w.reshape(1, 1)
     st.write(f"**{tname}**, shape {w.shape}" + (f" (showing first 100 rows and 32 columns of {w2.shape})" if w2.shape[0] > 100 or w2.shape[1] > 32 else ""))
-    st.dataframe(pd.DataFrame(w2[:100, :32]), use_container_width=True)
+    st.dataframe(pd.DataFrame(w2[:100, :32]), width="stretch")
     if w.ndim == 4 and w.shape[1] == 3:
         st.write("Filters as images (first 16):")
         f = w[:16]; f = (f - f.min()) / (f.max() - f.min() + 1e-8)
@@ -128,7 +128,7 @@ with tab_train:
     if os.path.exists(asset("history.json")):
         hist = json.load(open(asset("history.json"))); st.subheader("Per-epoch history")
         hk = st.selectbox("Model history", list(hist.keys()), key="hist")
-        st.dataframe(pd.DataFrame(hist[hk]).rename_axis("epoch"), use_container_width=True)
+        st.dataframe(pd.DataFrame(hist[hk]).rename_axis("epoch"), width="stretch")
         st.line_chart(pd.DataFrame({k: v["val_acc"] for k, v in hist.items()}))
     for f, cap in [("confusion_best.png", "Confusion matrix of the best model"), ("first_layer_filters.png", "Custom CNN first-layer filters"),
                    ("dataset_samples.png", "Dataset samples")]:

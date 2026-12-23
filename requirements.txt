@@ -1,9 +1,8 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 streamlit
-torch
+torch<2.16
 torchvision
 ultralytics
-opencv-python-headless
 pillow
 pandas
 numpy
